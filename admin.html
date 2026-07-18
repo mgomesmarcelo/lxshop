@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Lx Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+
+<body>
+
+  <!-- Tela de Login Temporária -->
+  <div id="login-overlay" class="overlay">
+    <div class="card" style="width: 100%; max-width: 400px;">
+      <h2>Acesso Restrito</h2>
+      <form id="login-form" onsubmit="event.preventDefault(); window.checkPassword();">
+        <div class="form-group">
+          <label>E-mail de Acesso</label>
+          <input type="email" id="email" placeholder="admin@loja.com" required>
+        </div>
+        <div class="form-group">
+          <label>Senha do Sistema</label>
+          <input type="password" id="senha" placeholder="Digite a senha" required>
+        </div>
+        <button type="submit" id="login-btn" class="btn">Entrar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Edição -->
+  <div id="edit-overlay" class="overlay hidden">
+    <div class="card" style="width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto;">
+      <h2 style="display:flex; justify-content:space-between; align-items:center;">
+        Editar Produto
+        <button onclick="document.getElementById('edit-overlay').classList.add('hidden')"
+          style="background:transparent; border:none; color:var(--text-muted); font-size:1.5rem; cursor:pointer;">&times;</button>
+      </h2>
+      <form id="edit-form" onsubmit="event.preventDefault(); window.submitEditProduct();">
+        <input type="hidden" id="edit-id">
+        <div class="form-group">
+          <label>Nome do Produto</label>
+          <input type="text" id="edit-nome" required>
+        </div>
+        <div class="form-group">
+          <label>Categoria</label>
+          <select id="edit-categoria-select" required></select>
+        </div>
+        <div class="form-group">
+          <label>Preço (€)</label>
+          <input type="number" step="0.01" id="edit-preco" required>
+        </div>
+        <div class="form-group">
+          <label>Link do Fornecedor</label>
+          <input type="url" id="edit-link-fornecedor">
+        </div>
+
+        <div class="form-group">
+          <label>Fotos Atuais (Clique no X para remover)</label>
+          <div id="edit-gallery" class="edit-gallery"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Adicionar MAIS Fotos (Máx 10 no total)</label>
+          <input type="file" id="edit-imagem" accept="image/*" multiple
+            style="padding: 0.5rem; border: 1px dashed var(--text-muted);">
+        </div>
+
+        <div class="form-group checkbox-group">
+          <input type="checkbox" id="edit-is-trending">
+          <label for="edit-is-trending" style="margin:0;">Destacar como "Em Alta" 🔥</label>
+        </div>
+        <button type="submit" id="edit-submit-btn" class="btn">Salvar Alterações</button>
+        <div id="edit-message" style="margin-top:1rem; text-align:center; font-weight:bold;"></div>
+      </form>
+    </div>
+  </div>
+
+  <nav id="navbar" style="display:none;">
+    <div class="brand">LxAdmin</div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-novo')">Novo Produto</button>
+      <button class="tab-btn" onclick="switchTab('tab-produtos')">Meus Produtos</button>
+      <button class="tab-btn" onclick="switchTab('tab-categorias')">Categorias</button>
+      <button class="tab-btn" style="color: var(--danger); border: 1px solid var(--danger);" onclick="window.logout()">Sair</button>
+    </div>
+  </nav>
+
+  <div class="main-container" id="main-content" style="display:none;">
+    <div id="message"></div>
+
+    <!-- Aba: Novo Produto -->
+    <div id="tab-novo" class="tab-content active">
+      <div class="card">
+        <h2>Adicionar Novo Produto</h2>
+        <form id="product-form" onsubmit="event.preventDefault(); window.submitProduct();">
+          <div class="form-group">
+            <label>Nome do Produto</label>
+            <input type="text" id="nome" placeholder="Ex: Nike Air Max 90" required>
+          </div>
+          <div class="form-group">
+            <label>Categoria</label>
+            <select id="categoria-select" required>
+              <option value="">Carregando categorias...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Preço (€)</label>
+            <input type="number" step="0.01" id="preco" placeholder="Ex: 120.00" required>
+          </div>
+          <div class="form-group">
+            <label>Link do Fornecedor</label>
+            <input type="url" id="link-fornecedor">
+          </div>
+          <div class="form-group">
+            <label>Fotos (Você pode selecionar várias, Máx 10)</label>
+            <input type="file" id="imagem" accept="image/*" multiple required
+              style="padding: 0.5rem; border: 1px dashed var(--text-muted);">
+          </div>
+          <div class="form-group checkbox-group">
+            <input type="checkbox" id="is-trending">
+            <label for="is-trending" style="margin:0;">Destacar como "Em Alta" 🔥</label>
+          </div>
+          <button type="submit" id="submit-btn" class="btn">Cadastrar Produto</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Aba: Meus Produtos -->
+    <div id="tab-produtos" class="tab-content">
+      <div class="card">
+        <h2>Gerenciar Produtos</h2>
+        <div id="products-list" class="item-list">
+          <div class="loader">Carregando seus produtos...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Aba: Categorias -->
+    <div id="tab-categorias" class="tab-content">
+      <div class="card">
+        <h2>Categorias do Site</h2>
+        <form id="category-form" class="flex-row" style="margin-bottom: 2rem;"
+          onsubmit="event.preventDefault(); window.submitCategory();">
+          <div class="form-group" style="flex-grow: 1; margin: 0;">
+            <label>Nova Categoria</label>
+            <input type="text" id="nova-categoria" placeholder="Ex: Acessórios" required>
+          </div>
+          <button type="submit" id="cat-submit-btn" class="btn"
+            style="width: auto; padding: 0.8rem 1.5rem;">Adicionar</button>
+        </form>
+        <div id="categories-list" class="item-list">
+          <div class="loader">Carregando categorias...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+
+  <script type="module" src="assets/js/admin.js"></script>
+</body>
+
+</html>
