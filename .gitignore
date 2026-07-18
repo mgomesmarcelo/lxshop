@@ -15,3 +15,10 @@ assets/js/firebase.js
 
 # Scripts temporários gerados durante o desenvolvimento
 refactor.py
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
