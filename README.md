@@ -29,7 +29,7 @@ O sistema conta com um dashboard restrito (`/admin.html`) que permite gerenciame
 
 1. Clone o repositório:
 ```bash
-git clone https://github.com/seu-usuario/LxShop.git
+git clone https://github.com/mgomesmarcelo/lxshop.git
 ```
 2. Crie seus projetos no **Firebase** e no **Cloudinary**.
 3. Renomeie o arquivo `assets/js/firebase.example.js` para `firebase.js`.
