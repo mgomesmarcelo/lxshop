@@ -11,7 +11,10 @@ lerna-debug.log*
 .DS_Store
 
 # Chaves Privadas do Projeto
-assets/js/firebase.js
+public/assets/js/firebase.js
 
 # Scripts temporários gerados durante o desenvolvimento
 refactor.py
+
+# Google Search Console
+public/google46062439b62c711b.html
