@@ -7,7 +7,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
       event.currentTarget.classList.add('active');
     };
 
-    import { getFirestore, collection, addDoc, getDocs, doc, getDoc, deleteDoc, updateDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, getDocs, doc, getDoc, deleteDoc, updateDoc, query, orderBy, serverTimestamp, limit, startAfter, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 
@@ -120,6 +120,11 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
 
         selectEl.innerHTML = categoriesHtmlOptions;
         editSelectEl.innerHTML = categoriesHtmlOptions;
+        
+        const filterSelect = document.getElementById('filter-category');
+        if (filterSelect) {
+            filterSelect.innerHTML = `<option value="all">Todos os Produtos</option><option value="empty">⚠️ Sem Categoria</option>` + categoriesHtmlOptions.replace('<option value="">Selecione uma categoria...</option>', '');
+        }
 
       } catch (e) {
         listEl.innerHTML = '<p class="error">Erro ao carregar categorias.</p>';
@@ -157,46 +162,167 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
     };
 
     // -- PRODUTOS --
-    async function loadProducts() {
-      const listEl = document.getElementById('products-list');
-      try {
-        const q = query(collection(db, "produtos"), orderBy("createdAt", "desc"));
-        const snapshot = await getDocs(q);
+    window.allProducts = [];
+    let lastVisibleDoc = null;
+    const PAGE_LIMIT = 50;
 
-        listEl.innerHTML = '';
-        if (snapshot.empty) {
-          listEl.innerHTML = '<p style="color:var(--text-muted)">Nenhum produto cadastrado.</p>';
-          return;
+    window.loadProducts = async function(isLoadMore = false) {
+      const listEl = document.getElementById('products-list');
+      const filterVal = document.getElementById('filter-category').value;
+      let loadMoreBtn = document.getElementById('load-more-admin-btn');
+      
+      if (!isLoadMore) {
+         window.allProducts = [];
+         lastVisibleDoc = null;
+         listEl.innerHTML = '<div class="loader">Carregando seus produtos...</div>';
+      } else {
+         if (loadMoreBtn) loadMoreBtn.textContent = 'Carregando...';
+      }
+
+      try {
+        let constraints = [];
+        if (filterVal === 'empty') {
+            constraints.push(where('categoria', 'in', [null, '']));
+        } else if (filterVal !== 'all') {
+            constraints.push(where('categoria', '==', filterVal));
+        } else {
+            // Ordenar por data apenas quando trouxer todos para não exigir índice composto no Firestore
+            constraints.push(orderBy("createdAt", "desc"));
+        }
+        constraints.push(limit(PAGE_LIMIT));
+        
+        if (lastVisibleDoc) {
+            constraints.push(startAfter(lastVisibleDoc));
         }
 
-        snapshot.forEach(docSnap => {
-          const p = docSnap.data();
-          const id = docSnap.id;
-          const imgUrl = (p.imagens && p.imagens.length > 0) ? p.imagens[0] : 'https://via.placeholder.com/50';
-          const qtyImgs = (p.imagens) ? p.imagens.length : 0;
-          const trendingBadge = p.isTrending ? '🔥' : '';
-          const supplierBtn = p.linkFornecedor ? `<a href="${p.linkFornecedor}" target="_blank" class="btn btn-info" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">🔗 Fornecedor</a>` : '';
+        const q = query(collection(db, "produtos"), ...constraints);
+        const snapshot = await getDocs(q);
 
-          listEl.innerHTML += `
-            <div class="list-item">
-              <div class="product-info">
-                <img src="${imgUrl}" class="product-img">
-                <div class="product-details">
-                  <h3>${p.nome} ${trendingBadge}</h3>
-                  <p>${p.categoria.toUpperCase()} | ${p.preco} € | ${qtyImgs} foto(s)</p>
+        if (!isLoadMore) {
+            listEl.innerHTML = '';
+        }
+
+        if (snapshot.empty) {
+            if (!isLoadMore) {
+                listEl.innerHTML = '<p style="color:var(--text-muted)">Nenhum produto encontrado neste filtro.</p>';
+            }
+            if (loadMoreBtn) loadMoreBtn.style.display = 'none';
+            return;
+        }
+
+        lastVisibleDoc = snapshot.docs[snapshot.docs.length - 1];
+
+        const newProducts = [];
+        snapshot.forEach(docSnap => {
+          const p = { id: docSnap.id, ...docSnap.data() };
+          window.allProducts.push(p);
+          newProducts.push(p);
+        });
+
+        window.renderProducts(newProducts);
+        
+        if (snapshot.docs.length < PAGE_LIMIT) {
+            if (loadMoreBtn) loadMoreBtn.style.display = 'none';
+        } else {
+            if (!loadMoreBtn) {
+                loadMoreBtn = document.createElement('button');
+                loadMoreBtn.id = 'load-more-admin-btn';
+                loadMoreBtn.className = 'btn';
+                loadMoreBtn.style.marginTop = '1rem';
+                loadMoreBtn.textContent = 'Carregar mais';
+                loadMoreBtn.onclick = () => window.loadProducts(true);
+                listEl.parentNode.appendChild(loadMoreBtn);
+            } else {
+                loadMoreBtn.style.display = 'block';
+                loadMoreBtn.textContent = 'Carregar mais';
+            }
+        }
+      } catch (e) {
+        if (!isLoadMore) listEl.innerHTML = '<p class="error">Erro ao carregar produtos.</p>';
+        console.error(e);
+      }
+    }
+
+    window.filterProducts = function() {
+        window.loadProducts(false);
+    }
+
+    window.quickUpdateCategory = async function(id, val, selectElement) {
+        selectElement.disabled = true;
+        
+        try {
+            await updateDoc(doc(db, "produtos", id), { categoria: val });
+            
+            const prod = window.allProducts.find(p => p.id === id);
+            if(prod) prod.categoria = val;
+            
+            selectElement.style.borderColor = "#28a745"; 
+            selectElement.style.borderWidth = "2px";
+            selectElement.style.backgroundColor = "#e8f5e9";
+            
+            setTimeout(() => { 
+                selectElement.style.borderColor = "var(--border)"; 
+                selectElement.style.borderWidth = "1px"; 
+                selectElement.style.backgroundColor = "transparent";
+            }, 1000);
+            
+        } catch(e) {
+            alert("Erro ao alterar categoria rapidamente!");
+        } finally {
+            selectElement.disabled = false;
+        }
+    }
+
+    window.renderProducts = function(productsToRender) {
+      const listEl = document.getElementById('products-list');
+      
+      const optionsClean = categoriesHtmlOptions.replace('<option value="">Selecione uma categoria...</option>', '');
+      
+      let htmlString = '';
+
+      productsToRender.forEach(p => {
+        const imgUrl = (p.imagens && p.imagens.length > 0) ? p.imagens[0] : 'https://via.placeholder.com/50';
+        const qtyImgs = (p.imagens) ? p.imagens.length : 0;
+        const supplierBtn = p.linkFornecedor ? `<a href="${p.linkFornecedor}" target="_blank" class="btn btn-info" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">🔗 Fornecedor</a>` : '';
+
+        const isEmptyCat = (!p.categoria || p.categoria.trim() === '');
+        
+        let finalOptions = optionsClean;
+        if (p.categoria) {
+            const val = p.categoria.toLowerCase();
+            finalOptions = finalOptions.replace(`value="${val}"`, `value="${val}" selected`);
+        }
+
+        const selectHtml = `
+            <select class="quick-cat-select" onchange="window.quickUpdateCategory('${p.id}', this.value, this)" 
+                style="padding: 0.2rem; border-radius:4px; font-weight:600; cursor:pointer; border:1px solid ${isEmptyCat ? '#dc3545' : 'var(--border)'};">
+                <option value="">-- Categoria? --</option>
+                ${finalOptions}
+            </select>
+        `;
+
+        htmlString += `
+          <div class="list-item">
+            <div class="product-info">
+              <img src="${imgUrl}" class="product-img">
+              <div class="product-details">
+                <h3 style="margin-bottom:0.3rem;">${p.nome}</h3>
+                <div style="display:flex; gap:0.8rem; align-items:center;">
+                    ${selectHtml} 
+                    <span style="color:var(--text-muted);">| ${p.preco} € | ${qtyImgs} foto(s)</span>
                 </div>
               </div>
-              <div class="action-btns">
-                ${supplierBtn}
-                <button class="btn btn-info" onclick="openEditModal('${id}')">Editar</button>
-                <button class="btn btn-danger" onclick="deleteProduct('${id}')">Excluir</button>
-              </div>
             </div>
-          `;
-        });
-      } catch (e) {
-        listEl.innerHTML = '<p class="error">Erro ao carregar produtos.</p>';
-      }
+            <div class="action-btns">
+              ${supplierBtn}
+              <button class="btn btn-info" onclick="openEditModal('${p.id}')">Editar Completo</button>
+              <button class="btn btn-danger" onclick="deleteProduct('${p.id}')">Excluir</button>
+            </div>
+          </div>
+        `;
+      });
+      
+      listEl.insertAdjacentHTML('beforeend', htmlString);
     }
 
     window.submitProduct = async function () {
@@ -204,7 +330,6 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
       const categoria = document.getElementById('categoria-select').value;
       const preco = document.getElementById('preco').value;
       const linkFornecedor = document.getElementById('link-fornecedor').value.trim();
-      const isTrending = document.getElementById('is-trending').checked;
       const files = document.getElementById('imagem').files;
 
       if (files.length === 0 || !categoria) {
@@ -233,7 +358,6 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
           preco: parseFloat(preco),
           linkFornecedor: linkFornecedor,
           imagens: downloadURLs,
-          isTrending: isTrending,
           createdAt: serverTimestamp()
         });
 
@@ -253,6 +377,13 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
     window.deleteProduct = async function (id) {
       if (!confirm("CUIDADO: Tem certeza que deseja excluir permanentemente este produto? A foto sumirá da loja.")) return;
       try {
+        const prod = window.allProducts.find(p => p.id === id);
+        if (prod && prod.imagens && prod.imagens.length > 0) {
+            await addDoc(collection(db, "imagens_lixeira"), {
+                imagens: prod.imagens,
+                deletedAt: serverTimestamp()
+            });
+        }
         await deleteDoc(doc(db, "produtos", id));
         showMsg("Produto excluído.");
         await loadProducts();
@@ -277,7 +408,6 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
           document.getElementById('edit-categoria-select').value = p.categoria.toLowerCase();
           document.getElementById('edit-preco').value = p.preco;
           document.getElementById('edit-link-fornecedor').value = p.linkFornecedor || '';
-          document.getElementById('edit-is-trending').checked = p.isTrending || false;
 
           currentEditImages = p.imagens || [];
           renderEditGallery();
@@ -314,7 +444,6 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
       const categoria = document.getElementById('edit-categoria-select').value;
       const preco = document.getElementById('edit-preco').value;
       const linkFornecedor = document.getElementById('edit-link-fornecedor').value.trim();
-      const isTrending = document.getElementById('edit-is-trending').checked;
       const newFiles = document.getElementById('edit-imagem').files;
 
       if (!categoria) {
@@ -350,8 +479,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
           categoria: categoria,
           preco: parseFloat(preco),
           linkFornecedor: linkFornecedor,
-          imagens: finalImagesArray,
-          isTrending: isTrending
+          imagens: finalImagesArray
         });
 
         document.getElementById('edit-form').reset();

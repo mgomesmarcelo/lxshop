@@ -18,3 +18,11 @@ refactor.py
 
 # Google Search Console
 public/google46062439b62c711b.html
+
+# Python & Scraper ignores
+*.session
+.env
+firebase-service-account.json
+public/produtos.json
+scraper/temp_images/
+__pycache__/

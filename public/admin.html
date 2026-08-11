@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/admin.css">
+    <link rel="icon" type="image/png" href="favicon.png">
 </head>
 
 <body>
@@ -69,10 +70,7 @@
             style="padding: 0.5rem; border: 1px dashed var(--text-muted);">
         </div>
 
-        <div class="form-group checkbox-group">
-          <input type="checkbox" id="edit-is-trending">
-          <label for="edit-is-trending" style="margin:0;">Destacar como "Em Alta" 🔥</label>
-        </div>
+
         <button type="submit" id="edit-submit-btn" class="btn">Salvar Alterações</button>
         <div id="edit-message" style="margin-top:1rem; text-align:center; font-weight:bold;"></div>
       </form>
@@ -120,10 +118,7 @@
             <input type="file" id="imagem" accept="image/*" multiple required
               style="padding: 0.5rem; border: 1px dashed var(--text-muted);">
           </div>
-          <div class="form-group checkbox-group">
-            <input type="checkbox" id="is-trending">
-            <label for="is-trending" style="margin:0;">Destacar como "Em Alta" 🔥</label>
-          </div>
+
           <button type="submit" id="submit-btn" class="btn">Cadastrar Produto</button>
         </form>
       </div>
@@ -132,7 +127,16 @@
     <!-- Aba: Meus Produtos -->
     <div id="tab-produtos" class="tab-content">
       <div class="card">
-        <h2>Gerenciar Produtos</h2>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 1rem;">
+          <h2 style="margin:0;">Gerenciar Produtos</h2>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <label for="filter-category" style="margin: 0; font-weight: 600;">Filtrar:</label>
+            <select id="filter-category" onchange="window.filterProducts()" style="padding: 0.4rem; border-radius: 4px; border: 1px solid var(--border);">
+              <option value="all">Todos os Produtos</option>
+              <option value="empty">⚠️ Sem Categoria</option>
+            </select>
+          </div>
+        </div>
         <div id="products-list" class="item-list">
           <div class="loader">Carregando seus produtos...</div>
         </div>

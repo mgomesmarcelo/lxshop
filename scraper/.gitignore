@@ -1,0 +1,19 @@
+# Arquivos de ambiente contendo chaves privadas
+.env
+.env.*
+
+# Sessão do Telegram (contém o login do usuário)
+*.session
+*.session-journal
+
+# Credenciais de serviço do Firebase
+firebase-service-account.json
+
+# Ambiente virtual python e caches
+venv/
+env/
+__pycache__/
+*.pyc
+
+# Diretório temporário para download de imagens
+temp_images/
