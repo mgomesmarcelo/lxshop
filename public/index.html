@@ -12,69 +12,163 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="assets/css/style.css">
-    <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="assets/css/cart.css">
+  <link rel="icon" type="image/png" href="favicon.png">
 </head>
 
 <body>
 
-  <!-- Header -->
-  <header id="main-header">
+  <!-- Premium Navigation Header -->
+  <header id="main-header" class="premium-header">
     <div class="header-container">
       <div class="header-brand">
-        <h1>Lx Shop</h1>
-        <p class="brand-slogan">Curadoria exclusiva de sneakers e roupa streetwear.</p>
+        <button id="mobile-filter-btn" class="header-hamburger-btn" aria-label="Menu de Filtros">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+          </svg>
+        </button>
+        <a href="#home" class="header-brand-link">
+          <h1>Lx Shop</h1>
+        </a>
       </div>
+      <nav class="header-nav">
+        <a href="#loja?cat=roupas" class="nav-link">Roupas</a>
+        <a href="#loja?cat=calcados" class="nav-link">Calçado</a>
+        <a href="#loja?cat=acessorios" class="nav-link">Acessórios</a>
+        <div class="dropdown">
+          <a href="#colecoes" class="nav-link">Coleções ▾</a>
+          <div class="dropdown-content">
+            <a href="#loja?estilo=casual">Casual</a>
+            <a href="#loja?estilo=desportivo">Desportivo</a>
+          </div>
+        </div>
+      </nav>
       <div class="header-right">
-        <a href="https://wa.me/351923306857?text=Olá!%20Gostaria%20de%20entrar%20em%20contacto." target="_blank"
+        <div class="search-trigger" onclick="document.getElementById('mobile-search').classList.toggle('active')">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+          </svg>
+        </div>
+        <a href="https://wa.me/" data-wa="Olá! Gostaria de entrar em contacto." target="_blank"
           rel="noopener noreferrer" class="header-contact-btn">
-          Entre em contacto
+          Contacto
         </a>
       </div>
     </div>
+    <div id="mobile-search" class="mobile-search-bar">
+      <input type="text" id="global-search-input" placeholder="Procurar modelo (ex: Jordan 4)..." autocomplete="off" />
+    </div>
   </header>
 
-  <!-- Hero Section -->
-  <section class="hero">
-    <div class="hero-content">
-      <h2>O seu estilo, <br>entregue em mãos.</h2>
-      <p>Peças streetwear exclusivas e os sneakers mais procurados do momento. Produtos autênticos, pagos na segurança
-        da entrega no distrito de Lisboa.</p>
-      <a href="#grid" class="hero-btn">Ver Coleção</a>
-    </div>
-  </section>
+  <!-- Menu do telemóvel (abre com o botão ☰) -->
+  <nav id="mobile-menu" class="mobile-menu" aria-label="Menu">
+    <a href="#loja?cat=todos">Todos os produtos</a>
+    <a href="#loja?cat=roupas">Roupas</a>
+    <a href="#loja?cat=calcados">Calçado</a>
+    <a href="#loja?cat=acessorios">Acessórios</a>
+    <a href="#loja?estilo=casual">Casual</a>
+    <a href="#loja?estilo=desportivo">Desportivo</a>
+    <a href="https://wa.me/" data-wa="Olá! Gostaria de tirar uma dúvida." target="_blank" rel="noopener noreferrer" class="mobile-menu-wa">Falar no WhatsApp</a>
+  </nav>
 
-  <!-- Filters -->
-  <section class="filters" id="filters-section">
-    <button class="filter-btn active" data-filter="todos">Todos</button>
-    <button class="filter-btn" data-filter="alta">🔥 Em Alta</button>
-    <!-- Botões carregados dinamicamente via Firebase -->
-  </section>
+  <!-- VIEW: HOMEPAGE -->
+  <div id="view-home" class="spa-view active">
+    <!-- Hero Section -->
+    <section class="hero premium-hero">
+      <div class="hero-content">
+        <h2>O seu estilo,<br>entregue em mãos.</h2>
+        <p>Curadoria de streetwear e sneakers. Só paga quando recebe o pedido, com entrega em mão no distrito de Lisboa.</p>
+        <a href="#loja?cat=todos" class="hero-btn">Explorar Coleção</a>
+      </div>
+    </section>
 
-  <!-- Search Bar -->
-  <section class="search-section">
-    <div class="search-container">
-      <svg class="search-icon" viewBox="0 0 24 24">
-        <path
-          d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-      </svg>
-      <input type="text" id="search-input" placeholder="Procurar modelo (ex: Jordan 4)..." autocomplete="off" />
-    </div>
-  </section>
+    <!-- Section 1: Calçado Destacado -->
+    <section class="home-section">
+      <div class="section-header">
+        <h2 class="section-title">Os Nossos Calçados</h2>
+        <a href="#loja?cat=calcados" class="view-all-link">Ver Todos</a>
+      </div>
+      
+      <div class="multi-carousel-wrapper">
+        <h3 class="carousel-subtitle">Desportivo</h3>
+        <div class="horizontal-scroll-container" id="carousel-calcados-desportivo">
+          <div class="loader">A carregar...</div>
+        </div>
 
-  <!-- Product Grid -->
-  <main>
-    <div class="products-grid" id="grid">
-      <div class="loader">A carregar produtos...</div>
+        <h3 class="carousel-subtitle" style="margin-top: 2rem;">Casual</h3>
+        <div class="horizontal-scroll-container" id="carousel-calcados-casual">
+          <div class="loader">A carregar...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Encontre o Seu Estilo (Lifestyle) -->
+    <section class="home-section bg-light">
+      <div class="section-header">
+        <h2 class="section-title">Encontre o Seu Estilo</h2>
+        <p style="color: var(--text-muted);">Explore looks completos selecionados para o seu dia a dia.</p>
+      </div>
+      
+      <div class="lifestyle-grid">
+        <a href="#loja?estilo=casual" class="lifestyle-card casual-bg">
+          <h3>Casual</h3>
+          <span>Streetwear e conforto para o dia a dia &rarr;</span>
+        </a>
+        <a href="#loja?estilo=desportivo" class="lifestyle-card sport-bg">
+          <h3>Desportivo</h3>
+          <span>Alta performance e estilo no treino &rarr;</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Section 3: Acessórios & Lifestyle -->
+    <section class="home-section">
+      <div class="section-header">
+        <h2 class="section-title">Acessórios & Tech</h2>
+        <a href="#loja?cat=acessorios" class="view-all-link">Ver Todos</a>
+      </div>
+      
+      <div class="products-grid" id="grid-acessorios">
+        <div class="loader">A carregar...</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- VIEW: SHOP (Catálogo com Filtros) -->
+  <div id="view-shop" class="spa-view hidden">
+    <div class="shop-layout">
+      <!-- Main Grid -->
+      <main class="shop-main">
+        <div class="shop-header">
+          <div class="shop-title-wrapper">
+            <h2 id="shop-title">Todos os Produtos</h2>
+            <span id="shop-count" style="color: var(--text-muted); font-size: 0.9rem;">0 itens</span>
+          </div>
+          <div class="shop-tools">
+            <a href="#loja?cat=todos" id="shop-clear" class="shop-clear hidden">Ver tudo</a>
+            <select id="brand-select" class="brand-select" aria-label="Marca">
+              <option value="">Todas as marcas</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="products-grid" id="shop-grid">
+          <div class="loader">A carregar produtos...</div>
+        </div>
+        
+        <div class="load-more-container">
+          <button id="load-more-btn" class="btn-load-more hidden">Ver mais produtos</button>
+        </div>
+      </main>
     </div>
-    <div class="load-more-container">
-      <button id="load-more-btn" class="btn-load-more hidden">Ver mais produtos</button>
-    </div>
-  </main>
+  </div>
+
+  <!-- VIEW: PÁGINA DE PRODUTO (preenchida pelo app.js) -->
+  <div id="view-product" class="spa-view hidden"></div>
 
   <!-- FAQ / Como Funciona -->
-  <section class="faq-container">
+  <section class="faq-container" id="faq" style="margin-top: 4rem;">
     <h2 class="faq-title">Como funciona?</h2>
-
     <div class="faq-item">
       <h3 class="faq-question">É seguro comprar?</h3>
       <div class="faq-answer">
@@ -82,7 +176,6 @@
           mãos</strong>. Pode optar por pagar por MB Way ou em numerário apenas depois de conferir a sua encomenda.
       </div>
     </div>
-
     <div class="faq-item">
       <h3 class="faq-question">Qual o prazo de entrega?</h3>
       <div class="faq-answer">
@@ -91,7 +184,14 @@
         distrito de Lisboa.
       </div>
     </div>
-
+    <div class="faq-item">
+      <h3 class="faq-question">Entregam fora de Lisboa?</h3>
+      <div class="faq-answer">
+        A entrega em mão é feita no <strong>distrito de Lisboa</strong>. Para outras zonas, é possível enviar
+        diretamente para a sua morada, mas apenas com <strong>pagamento antecipado</strong>. Fale connosco pelo
+        WhatsApp e combinamos os detalhes.
+      </div>
+    </div>
     <div class="faq-item">
       <h3 class="faq-question">Como acompanho o pedido?</h3>
       <div class="faq-answer">
@@ -105,37 +205,58 @@
     <div class="footer-content">
       <div class="footer-brand">
         <h3>Lx Shop</h3>
-        <p>Curadoria exclusiva de sneakers e roupa streetwear.</p>
+        <p>Curadoria de streetwear e sneakers. Entrega em mão no distrito de Lisboa.</p>
       </div>
       <div class="footer-contact">
         <p>Apoio ao Cliente</p>
-        <a href="https://wa.me/351923306857?text=Olá!%20Gostaria%20de%20tirar%20uma%20dúvida." target="_blank"
+        <a href="https://wa.me/" data-wa="Olá! Gostaria de tirar uma dúvida." target="_blank"
           rel="noopener noreferrer" class="footer-wa-btn">
           Dúvidas? Fale pelo WhatsApp
         </a>
       </div>
     </div>
+    <div class="footer-info">
+      <div class="footer-info-col">
+        <h4>Como comprar</h4>
+        <ol>
+          <li>Escolha o artigo e o tamanho.</li>
+          <li>Envie o pedido por WhatsApp.</li>
+          <li>Confirmamos tamanho e disponibilidade.</li>
+          <li>Recebe em mão e paga só nessa altura.</li>
+        </ol>
+        <a href="#faq" class="footer-info-link">Perguntas frequentes</a>
+      </div>
+      <div class="footer-info-col">
+        <h4>Entrega e pagamento</h4>
+        <ul>
+          <li>Entrega em mão no distrito de Lisboa.</li>
+          <li>Trabalhamos sob encomenda: 10 a 15 dias.</li>
+          <li>Pagamento só na entrega, por MB WAY ou numerário.</li>
+          <li>Outras zonas: envio direto com pagamento antecipado, combinado pelo WhatsApp.</li>
+        </ul>
+      </div>
+      <div class="footer-info-col">
+        <h4>Contacto e privacidade</h4>
+        <ul>
+          <li>WhatsApp: <a href="https://wa.me/" data-wa="" data-wa-label target="_blank" rel="noopener noreferrer"></a></li>
+          <li>Ligação segura (HTTPS).</li>
+          <li>Não pedimos dados pessoais no site, não há contas nem cookies de publicidade.</li>
+          <li>Os dados do pedido ficam só na conversa de WhatsApp.</li>
+        </ul>
+      </div>
+    </div>
     <div class="footer-bottom">
       <div class="trust-badges">
         <div class="badge-item" title="Pagamento Seguro">
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
-          </svg>
+          <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" /></svg>
           Entrega Segura
         </div>
         <div class="badge-item" title="Aceitamos MB Way">
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z" />
-          </svg>
+          <svg viewBox="0 0 24 24"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z" /></svg>
           MB WAY
         </div>
         <div class="badge-item" title="Aceitamos Numerário">
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4V6h16v12zm-8-3c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4z" />
-          </svg>
+          <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4V6h16v12zm-8-3c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4z" /></svg>
           Numerário
         </div>
       </div>
@@ -143,7 +264,9 @@
     </div>
   </footer>
 
-  <!-- Scripts -->
+  <!-- Scripts (config.js tem o número de WhatsApp; fica fora do Git, ver config.example.js) -->
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/cart.js"></script>
   <script type="module" src="assets/js/app.js"></script>
 
   <!-- Image Modal -->
@@ -154,5 +277,4 @@
     <button class="modal-nav next-nav" onclick="navigateModal(event, 1)">❯</button>
   </div>
 </body>
-
 </html>

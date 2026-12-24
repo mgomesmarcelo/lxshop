@@ -47,8 +47,18 @@
           <input type="text" id="edit-nome" required>
         </div>
         <div class="form-group">
-          <label>Categoria</label>
+          <label>Categoria Principal</label>
           <select id="edit-categoria-select" required></select>
+        </div>
+        <div class="form-group">
+          <label>Estilo / Coleção</label>
+          <select id="edit-estilo-select">
+            <option value="">Nenhum / Geral</option>
+            <option value="casual">Casual</option>
+            <option value="desportivo">Desportivo</option>
+            <option value="formal">Formal</option>
+            <option value="uso diario">Uso Diário / Casa</option>
+          </select>
         </div>
         <div class="form-group">
           <label>Preço (€)</label>
@@ -82,7 +92,7 @@
     <div class="nav-tabs">
       <button class="tab-btn active" onclick="switchTab('tab-novo')">Novo Produto</button>
       <button class="tab-btn" onclick="switchTab('tab-produtos')">Meus Produtos</button>
-      <button class="tab-btn" onclick="switchTab('tab-categorias')">Categorias</button>
+      <button class="tab-btn" onclick="switchTab('tab-pedido')">Pedido (colar Refs)</button>
       <button class="tab-btn" style="color: var(--danger); border: 1px solid var(--danger);" onclick="window.logout()">Sair</button>
     </div>
   </nav>
@@ -100,9 +110,19 @@
             <input type="text" id="nome" placeholder="Ex: Nike Air Max 90" required>
           </div>
           <div class="form-group">
-            <label>Categoria</label>
+            <label>Categoria Principal</label>
             <select id="categoria-select" required>
               <option value="">Carregando categorias...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Estilo / Coleção</label>
+            <select id="estilo-select">
+              <option value="">Nenhum / Geral</option>
+              <option value="casual">Casual</option>
+              <option value="desportivo">Desportivo</option>
+              <option value="formal">Formal</option>
+              <option value="uso diario">Uso Diário / Casa</option>
             </select>
           </div>
           <div class="form-group">
@@ -129,11 +149,13 @@
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 1rem;">
           <h2 style="margin:0;">Gerenciar Produtos</h2>
-          <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+            <input type="text" id="admin-search" placeholder="Buscar por nome ou Ref..." oninput="window.filterProducts()" style="padding: 0.4rem; border-radius: 4px; border: 1px solid var(--border);">
             <label for="filter-category" style="margin: 0; font-weight: 600;">Filtrar:</label>
             <select id="filter-category" onchange="window.filterProducts()" style="padding: 0.4rem; border-radius: 4px; border: 1px solid var(--border);">
               <option value="all">Todos os Produtos</option>
               <option value="empty">⚠️ Sem Categoria</option>
+              <option value="pendente">🕓 Pendentes (aguardam triagem)</option>
             </select>
           </div>
         </div>
@@ -143,29 +165,21 @@
       </div>
     </div>
 
-    <!-- Aba: Categorias -->
-    <div id="tab-categorias" class="tab-content">
+    <!-- Aba: Pedido (colar Refs) -->
+    <div id="tab-pedido" class="tab-content">
       <div class="card">
-        <h2>Categorias do Site</h2>
-        <form id="category-form" class="flex-row" style="margin-bottom: 2rem;"
-          onsubmit="event.preventDefault(); window.submitCategory();">
-          <div class="form-group" style="flex-grow: 1; margin: 0;">
-            <label>Nova Categoria</label>
-            <input type="text" id="nova-categoria" placeholder="Ex: Acessórios" required>
-          </div>
-          <button type="submit" id="cat-submit-btn" class="btn"
-            style="width: auto; padding: 0.8rem 1.5rem;">Adicionar</button>
-        </form>
-        <div id="categories-list" class="item-list">
-          <div class="loader">Carregando categorias...</div>
-        </div>
+        <h2 style="margin-top:0;">Pedido do cliente</h2>
+        <p style="color: var(--text-muted); margin-bottom: 0.8rem;">Cole aqui a mensagem do WhatsApp. O painel encontra cada Ref e mostra o link do fornecedor.</p>
+        <textarea id="pedido-texto" rows="8" placeholder="Cole a mensagem do cliente (ou só as Refs, ex.: wgv9b8, A7MO3P)" style="width:100%; padding:0.6rem; border-radius:6px; border:1px solid var(--border);"></textarea>
+        <button class="btn" style="margin-top:0.8rem;" onclick="window.buscarPedido()">Buscar produtos</button>
+        <div id="pedido-resultado" style="margin-top:1rem;"></div>
       </div>
     </div>
   </div>
 
   
 
-  <script type="module" src="assets/js/admin.js"></script>
+  <script type="module" src="assets/js/admin.js?v=2"></script>
 </body>
 
 </html>

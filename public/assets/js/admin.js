@@ -85,49 +85,24 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
         }
       }
       return urls;
-    }
-
-    // -- CATEGORIAS --
+    }    // -- CATEGORIAS FIXAS --
     async function loadCategories() {
-      const listEl = document.getElementById('categories-list');
       const selectEl = document.getElementById('categoria-select');
       const editSelectEl = document.getElementById('edit-categoria-select');
+      const filterSelect = document.getElementById('filter-category');
 
-      try {
-        const q = query(collection(db, "categorias"), orderBy("nome"));
-        const snapshot = await getDocs(q);
+      const fixedCategories = ['Roupas', 'Calçados', 'Acessórios', 'Lifestyle'];
 
-        listEl.innerHTML = '';
-        categoriesHtmlOptions = '<option value="">Selecione uma categoria...</option>';
+      categoriesHtmlOptions = '<option value="">-- Categoria? --</option>';
+      fixedCategories.forEach(cat => {
+        categoriesHtmlOptions += `<option value="${cat}">${cat}</option>`;
+      });
 
-        if (snapshot.empty) {
-          listEl.innerHTML = '<p style="color:var(--text-muted)">Nenhuma categoria cadastrada.</p>';
-        } else {
-          snapshot.forEach(docSnap => {
-            const cat = docSnap.data();
-            const id = docSnap.id;
-
-            categoriesHtmlOptions += `<option value="${cat.nome.toLowerCase()}">${cat.nome}</option>`;
-
-            listEl.innerHTML += `
-              <div class="list-item">
-                <span style="font-weight:600">${cat.nome}</span>
-                <button class="btn btn-danger" onclick="deleteCategory('${id}')">Remover</button>
-              </div>
-            `;
-          });
-        }
-
-        selectEl.innerHTML = categoriesHtmlOptions;
-        editSelectEl.innerHTML = categoriesHtmlOptions;
-        
-        const filterSelect = document.getElementById('filter-category');
-        if (filterSelect) {
-            filterSelect.innerHTML = `<option value="all">Todos os Produtos</option><option value="empty">⚠️ Sem Categoria</option>` + categoriesHtmlOptions.replace('<option value="">Selecione uma categoria...</option>', '');
-        }
-
-      } catch (e) {
-        listEl.innerHTML = '<p class="error">Erro ao carregar categorias.</p>';
+      if (selectEl) selectEl.innerHTML = categoriesHtmlOptions;
+      if (editSelectEl) editSelectEl.innerHTML = categoriesHtmlOptions;
+      
+      if (filterSelect) {
+          filterSelect.innerHTML = `<option value="all">Todos os Produtos</option><option value="empty">⚠️ Sem Categoria</option>` + categoriesHtmlOptions.replace('<option value="">-- Categoria? --</option>', '');
       }
     }
 
@@ -166,9 +141,12 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
     let lastVisibleDoc = null;
     const PAGE_LIMIT = 50;
 
+    let adminAllProductsCache = null;
     window.loadProducts = async function(isLoadMore = false) {
       const listEl = document.getElementById('products-list');
       const filterVal = document.getElementById('filter-category').value;
+      const searchInput = document.getElementById('admin-search');
+      const searchVal = searchInput ? searchInput.value.trim().toLowerCase() : '';
       let loadMoreBtn = document.getElementById('load-more-admin-btn');
       
       if (!isLoadMore) {
@@ -180,13 +158,39 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
       }
 
       try {
+        // Se houver busca, usamos um cache em memória para busca full-text rápida
+        if (searchVal.length > 0) {
+            if (!adminAllProductsCache) {
+                listEl.innerHTML = '<div class="loader">Baixando catálogo para busca rápida...</div>';
+                // Lê do Firebase (e não do catálogo público) para manter o link do fornecedor
+                const snapAll = await getDocs(collection(db, "produtos"));
+                adminAllProductsCache = snapAll.docs.map(d => ({ id: d.id, ...d.data() }));
+            }
+            
+            listEl.innerHTML = '';
+            const filtered = adminAllProductsCache.filter(p => {
+                const matchesSearch = (p.nome && p.nome.toLowerCase().includes(searchVal)) || String(p.id).toLowerCase().startsWith(searchVal);
+                let matchesFilter = true;
+                if (filterVal === 'empty') matchesFilter = !p.categoria;
+                else if (filterVal === 'pendente') matchesFilter = (p.estado === 'pendente');
+                else if (filterVal !== 'all') matchesFilter = (p.categoria === filterVal);
+                return matchesSearch && matchesFilter;
+            });
+
+            window.allProducts = filtered;
+            window.renderProducts(filtered);
+            if (loadMoreBtn) loadMoreBtn.style.display = 'none';
+            return;
+        }
+
         let constraints = [];
         if (filterVal === 'empty') {
             constraints.push(where('categoria', 'in', [null, '']));
+        } else if (filterVal === 'pendente') {
+            constraints.push(where('estado', '==', 'pendente'));
         } else if (filterVal !== 'all') {
             constraints.push(where('categoria', '==', filterVal));
         } else {
-            // Ordenar por data apenas quando trouxer todos para não exigir índice composto no Firestore
             constraints.push(orderBy("createdAt", "desc"));
         }
         constraints.push(limit(PAGE_LIMIT));
@@ -273,24 +277,59 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
         }
     }
 
+    window.quickUpdateEstilo = async function(id, val, selectElement) {
+        selectElement.disabled = true;
+        try {
+            await updateDoc(doc(db, "produtos", id), { estilo: val });
+            const prod = window.allProducts.find(p => p.id === id);
+            if(prod) prod.estilo = val;
+            selectElement.style.borderColor = "#28a745"; 
+            selectElement.style.borderWidth = "2px";
+            selectElement.style.backgroundColor = "#e8f5e9";
+            setTimeout(() => { 
+                selectElement.style.borderColor = "var(--border)"; 
+                selectElement.style.borderWidth = "1px"; 
+                selectElement.style.backgroundColor = "transparent";
+            }, 1000);
+        } catch(e) {
+            alert("Erro ao alterar estilo rapidamente!");
+        } finally {
+            selectElement.disabled = false;
+        }
+    }
+
     window.renderProducts = function(productsToRender) {
       const listEl = document.getElementById('products-list');
       
-      const optionsClean = categoriesHtmlOptions.replace('<option value="">Selecione uma categoria...</option>', '');
+      const optionsClean = categoriesHtmlOptions.replace('<option value="">-- Categoria? --</option>', '');
       
       let htmlString = '';
+
+      const estilosHtml = `
+            <option value="">-- Estilo? --</option>
+            <option value="casual">Casual</option>
+            <option value="desportivo">Desportivo</option>
+            <option value="formal">Formal</option>
+            <option value="uso diario">Uso Diário / Casa</option>
+      `;
 
       productsToRender.forEach(p => {
         const imgUrl = (p.imagens && p.imagens.length > 0) ? p.imagens[0] : 'https://via.placeholder.com/50';
         const qtyImgs = (p.imagens) ? p.imagens.length : 0;
-        const supplierBtn = p.linkFornecedor ? `<a href="${p.linkFornecedor}" target="_blank" class="btn btn-info" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">🔗 Fornecedor</a>` : '';
+        const supplierBtn = p.linkFornecedor ? `<div style="display:flex; gap:0.4rem;"><a href="${p.linkFornecedor}" target="_blank" class="btn btn-info" style="text-decoration:none; display:flex; align-items:center; justify-content:center; flex:1;">🔗 Abrir</a><button type="button" class="btn btn-info" style="flex:1;" data-link="${String(p.linkFornecedor).replace(/"/g, '&quot;')}" onclick="window.copiarLink(this)">📋 Copiar</button></div>` : '';
 
         const isEmptyCat = (!p.categoria || p.categoria.trim() === '');
         
         let finalOptions = optionsClean;
         if (p.categoria) {
-            const val = p.categoria.toLowerCase();
+            const val = p.categoria;
             finalOptions = finalOptions.replace(`value="${val}"`, `value="${val}" selected`);
+        }
+        
+        let finalEstilo = estilosHtml;
+        if (p.estilo) {
+            const val = p.estilo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            finalEstilo = finalEstilo.replace(`value="${val}"`, `value="${val}" selected`);
         }
 
         const selectHtml = `
@@ -299,6 +338,10 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
                 <option value="">-- Categoria? --</option>
                 ${finalOptions}
             </select>
+            <select class="quick-cat-select" onchange="window.quickUpdateEstilo('${p.id}', this.value, this)" 
+                style="padding: 0.2rem; border-radius:4px; font-weight:600; cursor:pointer; border:1px solid var(--border); margin-left: 0.5rem;">
+                ${finalEstilo}
+            </select>
         `;
 
         htmlString += `
@@ -306,7 +349,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
             <div class="product-info">
               <img src="${imgUrl}" class="product-img">
               <div class="product-details">
-                <h3 style="margin-bottom:0.3rem;">${p.nome}</h3>
+                <h3 style="margin-bottom:0.3rem;">${p.nome} <span style="font-weight:400; font-size:0.8rem; color:var(--text-muted);">Ref: ${String(p.id).slice(0, 6)}</span></h3>
                 <div style="display:flex; gap:0.8rem; align-items:center;">
                     ${selectHtml} 
                     <span style="color:var(--text-muted);">| ${p.preco} € | ${qtyImgs} foto(s)</span>
@@ -328,6 +371,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
     window.submitProduct = async function () {
       const nome = document.getElementById('nome').value;
       const categoria = document.getElementById('categoria-select').value;
+      const estilo = document.getElementById('estilo-select').value;
       const preco = document.getElementById('preco').value;
       const linkFornecedor = document.getElementById('link-fornecedor').value.trim();
       const files = document.getElementById('imagem').files;
@@ -355,6 +399,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
         await addDoc(collection(db, "produtos"), {
           nome: nome,
           categoria: categoria,
+          estilo: estilo,
           preco: parseFloat(preco),
           linkFornecedor: linkFornecedor,
           imagens: downloadURLs,
@@ -405,7 +450,8 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
           const p = docSnap.data();
           document.getElementById('edit-id').value = id;
           document.getElementById('edit-nome').value = p.nome;
-          document.getElementById('edit-categoria-select').value = p.categoria.toLowerCase();
+          document.getElementById('edit-categoria-select').value = p.categoria ? p.categoria.toLowerCase() : '';
+          document.getElementById('edit-estilo-select').value = p.estilo ? p.estilo.toLowerCase() : '';
           document.getElementById('edit-preco').value = p.preco;
           document.getElementById('edit-link-fornecedor').value = p.linkFornecedor || '';
 
@@ -442,6 +488,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
       const id = document.getElementById('edit-id').value;
       const nome = document.getElementById('edit-nome').value;
       const categoria = document.getElementById('edit-categoria-select').value;
+      const estilo = document.getElementById('edit-estilo-select').value;
       const preco = document.getElementById('edit-preco').value;
       const linkFornecedor = document.getElementById('edit-link-fornecedor').value.trim();
       const newFiles = document.getElementById('edit-imagem').files;
@@ -477,6 +524,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
         await updateDoc(doc(db, "produtos", id), {
           nome: nome,
           categoria: categoria,
+          estilo: estilo,
           preco: parseFloat(preco),
           linkFornecedor: linkFornecedor,
           imagens: finalImagesArray
@@ -492,4 +540,65 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
         btn.disabled = false;
         msg.textContent = '';
       }
+    };
+
+    // ===== Aba "Pedido": cola a mensagem do cliente e lista cada Ref com o link do fornecedor =====
+    window.buscarPedido = async function () {
+      const out = document.getElementById('pedido-resultado');
+      const texto = document.getElementById('pedido-texto').value;
+      const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      // 1) Refs marcadas como "Ref: abc123"; 2) se não houver, qualquer palavra de 6 letras/números
+      let refs = [...texto.matchAll(/Ref:\s*([A-Za-z0-9]{6})/gi)].map(m => m[1]);
+      const marcadas = refs.length > 0;
+      if (!marcadas) refs = (texto.match(/\b[A-Za-z0-9]{6}\b/g) || []);
+      refs = [...new Set(refs.map(r => r.toLowerCase()))];
+      if (refs.length === 0) { out.innerHTML = '<p>Não encontrei nenhuma Ref no texto.</p>'; return; }
+
+      out.innerHTML = '<div class="loader">A procurar...</div>';
+      try {
+        if (!adminAllProductsCache) {
+          const snapAll = await getDocs(collection(db, "produtos"));
+          adminAllProductsCache = snapAll.docs.map(d => ({ id: d.id, ...d.data() }));
+        }
+        const linhas = texto.split(/\r?\n/);
+        let html = '';
+        let semResultado = [];
+        refs.forEach(ref => {
+          const p = adminAllProductsCache.find(x => String(x.id).slice(0, 6).toLowerCase() === ref);
+          if (!p) { if (marcadas) semResultado.push(ref); return; }
+          const linha = linhas.find(l => l.toLowerCase().includes(ref)) || '';
+          const tam = (linha.match(/Tam:\s*([^|]+)/i) || [])[1];
+          const qtd = (linha.match(/(\d+)x\b/i) || [])[1];
+          const link = String(p.linkFornecedor || '');
+          const btn = /^https?:\/\//i.test(link)
+            ? `<div style="display:flex; gap:0.5rem; flex-wrap:wrap;"><a href="${esc(link)}" target="_blank" rel="noopener" class="btn btn-info" style="text-decoration:none; display:inline-block;">🔗 Abrir</a><button type="button" class="btn btn-info" data-link="${esc(link)}" onclick="window.copiarLink(this)">📋 Copiar link</button></div>`
+            : '<span style="color:var(--danger);">Sem link do fornecedor</span>';
+          html += `<div class="card" style="margin-bottom:0.6rem;"><strong>${esc(p.nome)}</strong>
+            <div style="color:var(--text-muted); font-size:0.85rem; margin:0.2rem 0 0.5rem;">Ref: ${esc(ref)}${tam ? ' · Tam: ' + esc(tam.trim()) : ''}${qtd ? ' · Qtd: ' + esc(qtd) : ''}${p.preco ? ' · ' + esc(p.preco) + ' €' : ''}</div>
+            ${btn}</div>`;
+        });
+        if (semResultado.length) html += `<p style="color:var(--danger);">Não encontrei: ${semResultado.map(esc).join(', ')}</p>`;
+        out.innerHTML = html || '<p>Nenhum produto encontrado.</p>';
+      } catch (e) {
+        out.innerHTML = '<p style="color:var(--danger);">Erro ao buscar. Confirme que fez login.</p>';
+      }
+    };
+
+    // Copia o link do fornecedor (botão "Copiar")
+    window.copiarLink = async function (btn) {
+      const link = btn.getAttribute('data-link') || '';
+      const original = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch (e) {
+        // plano B para navegadores que bloqueiam a área de transferência
+        const t = document.createElement('textarea');
+        t.value = link; t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(t);
+      }
+      btn.textContent = '✅ Copiado';
+      setTimeout(() => { btn.textContent = original; }, 1500);
     };
