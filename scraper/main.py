@@ -186,7 +186,8 @@ async def process_product_group(messages):
                 'linkFornecedor': data['affiliate_link'],
                 'imagens': image_urls, # Aqui fica o array de URLs!
                 'createdAt': firestore.SERVER_TIMESTAMP,
-                'isTrending': False
+                'isTrending': False,
+                'estado': 'pendente'  # só vai para a loja depois de aprovado
             }
             db.collection('produtos').add(doc_data)
             logger.info(f"✅ Produto cadastrado no Firebase com sucesso!")
@@ -213,8 +214,10 @@ async def handler_single(event):
 
 # --- Modo Histórico ---
 
-async def run_historic_mode(limit=50, since_start_of_month=False):
-    if since_start_of_month:
+async def run_historic_mode(limit=50, since_start_of_month=False, start_date=None, end_date=None):
+    if start_date:
+        logger.info(f"Modo Histórico Iniciado. Buscando mensagens de {start_date.date()} até {end_date.date()}...")
+    elif since_start_of_month:
         logger.info(f"Modo Histórico Iniciado. Buscando TODAS as mensagens desde o início do mês atual...")
     else:
         logger.info(f"Modo Histórico Iniciado. Buscando últimas {limit} mensagens do Telegram...")
@@ -224,7 +227,17 @@ async def run_historic_mode(limit=50, since_start_of_month=False):
         return
         
     try:
-        if since_start_of_month:
+        if start_date:
+            from datetime import timedelta
+            # O dia final entra inteiro: o limite é a meia-noite do dia seguinte
+            limite_fim = end_date + timedelta(days=1)
+            messages = []
+            async for msg in client.iter_messages(CHANNEL_ID, offset_date=start_date, reverse=True):
+                if msg.date >= limite_fim:
+                    break
+                messages.append(msg)
+            messages = list(reversed(messages))
+        elif since_start_of_month:
             from datetime import datetime, timezone
             # Pega o 1º dia do mês atual
             start_of_month = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -270,8 +283,17 @@ async def main():
             await run_historic_mode(limit=limit)
         elif sys.argv[1] == 'mes':
             await run_historic_mode(since_start_of_month=True)
+        elif sys.argv[1] == 'desde':
+            from datetime import datetime, timezone
+            try:
+                inicio = datetime.strptime(sys.argv[2], '%Y-%m-%d').replace(tzinfo=timezone.utc)
+                fim = datetime.strptime(sys.argv[3], '%Y-%m-%d').replace(tzinfo=timezone.utc) if len(sys.argv) > 3 else datetime.now(timezone.utc)
+            except (IndexError, ValueError):
+                logger.info("Use: python main.py desde AAAA-MM-DD [AAAA-MM-DD]  (ex.: desde 2026-10-01 2026-10-31)")
+                return
+            await run_historic_mode(start_date=inicio, end_date=fim)
         else:
-            logger.info("Comando inválido. Use 'historico [qtd]', 'mes' ou rode sem nada para tempo real.")
+            logger.info("Comando inválido. Use 'historico [qtd]', 'mes', 'desde AAAA-MM-DD [AAAA-MM-DD]' ou rode sem nada para tempo real.")
     else:
         logger.info("Iniciando Modo Escuta (Real-time). Pressione Ctrl+C para parar.")
         await client.run_until_disconnected()
