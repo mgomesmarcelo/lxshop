@@ -12,6 +12,12 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
 
 
 
+    // Texto vindo do Firebase (ex.: nomes copiados do Telegram) entra no HTML sempre escapado
+    function escHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    const isHttpLink = (s) => /^https?:\/\//i.test(String(s || ''));
+
     const msgDiv = document.getElementById('message');
     function showMsg(text, isError = false) {
       msgDiv.textContent = text;
@@ -316,7 +322,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
       productsToRender.forEach(p => {
         const imgUrl = (p.imagens && p.imagens.length > 0) ? p.imagens[0] : 'https://via.placeholder.com/50';
         const qtyImgs = (p.imagens) ? p.imagens.length : 0;
-        const supplierBtn = p.linkFornecedor ? `<div style="display:flex; gap:0.4rem;"><a href="${p.linkFornecedor}" target="_blank" class="btn btn-info" style="text-decoration:none; display:flex; align-items:center; justify-content:center; flex:1;">🔗 Abrir</a><button type="button" class="btn btn-info" style="flex:1;" data-link="${String(p.linkFornecedor).replace(/"/g, '&quot;')}" onclick="window.copiarLink(this)">📋 Copiar</button></div>` : '';
+        const supplierBtn = isHttpLink(p.linkFornecedor) ? `<div style="display:flex; gap:0.4rem;"><a href="${escHtml(p.linkFornecedor)}" target="_blank" rel="noopener" class="btn btn-info" style="text-decoration:none; display:flex; align-items:center; justify-content:center; flex:1;">🔗 Abrir</a><button type="button" class="btn btn-info" style="flex:1;" data-link="${escHtml(p.linkFornecedor)}" onclick="window.copiarLink(this)">📋 Copiar</button></div>` : '';
 
         const isEmptyCat = (!p.categoria || p.categoria.trim() === '');
         
@@ -347,12 +353,12 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
         htmlString += `
           <div class="list-item">
             <div class="product-info">
-              <img src="${imgUrl}" class="product-img">
+              <img src="${escHtml(imgUrl)}" class="product-img">
               <div class="product-details">
-                <h3 style="margin-bottom:0.3rem;">${p.nome} <span style="font-weight:400; font-size:0.8rem; color:var(--text-muted);">Ref: ${String(p.id).slice(0, 6)}</span></h3>
+                <h3 style="margin-bottom:0.3rem;">${escHtml(p.nome)} <span style="font-weight:400; font-size:0.8rem; color:var(--text-muted);">Ref: ${escHtml(String(p.id).slice(0, 6))}</span></h3>
                 <div style="display:flex; gap:0.8rem; align-items:center;">
-                    ${selectHtml} 
-                    <span style="color:var(--text-muted);">| ${p.preco} € | ${qtyImgs} foto(s)</span>
+                    ${selectHtml}
+                    <span style="color:var(--text-muted);">| ${escHtml(p.preco)} € | ${qtyImgs} foto(s)</span>
                 </div>
               </div>
             </div>
@@ -472,7 +478,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
       currentEditImages.forEach((url, index) => {
         gallery.innerHTML += `
           <div class="edit-gallery-item">
-            <img src="${url}" alt="Foto ${index}">
+            <img src="${escHtml(url)}" alt="Foto ${index}">
             <button type="button" class="remove-btn" onclick="removeEditImage(${index})">X</button>
           </div>
         `;
@@ -546,7 +552,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
     window.buscarPedido = async function () {
       const out = document.getElementById('pedido-resultado');
       const texto = document.getElementById('pedido-texto').value;
-      const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const esc = escHtml;
 
       // 1) Refs marcadas como "Ref: abc123"; 2) se não houver, qualquer palavra de 6 letras/números
       let refs = [...texto.matchAll(/Ref:\s*([A-Za-z0-9]{6})/gi)].map(m => m[1]);
@@ -571,7 +577,7 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
           const tam = (linha.match(/Tam:\s*([^|]+)/i) || [])[1];
           const qtd = (linha.match(/(\d+)x\b/i) || [])[1];
           const link = String(p.linkFornecedor || '');
-          const btn = /^https?:\/\//i.test(link)
+          const btn = isHttpLink(link)
             ? `<div style="display:flex; gap:0.5rem; flex-wrap:wrap;"><a href="${esc(link)}" target="_blank" rel="noopener" class="btn btn-info" style="text-decoration:none; display:inline-block;">🔗 Abrir</a><button type="button" class="btn btn-info" data-link="${esc(link)}" onclick="window.copiarLink(this)">📋 Copiar link</button></div>`
             : '<span style="color:var(--danger);">Sem link do fornecedor</span>';
           html += `<div class="card" style="margin-bottom:0.6rem;"><strong>${esc(p.nome)}</strong>

@@ -449,8 +449,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const cat = product.categoria || '';
       const est = product.estilo || '';
       let badge = '';
-      if (cat) badge += `<span class="category-badge">${cat}</span> `;
-      if (est) badge += `<span class="category-badge">${est}</span>`;
+      if (cat) badge += `<span class="category-badge">${escHtml(cat)}</span> `;
+      if (est) badge += `<span class="category-badge">${escHtml(est)}</span>`;
 
       html += `
         <div class="product-card">
