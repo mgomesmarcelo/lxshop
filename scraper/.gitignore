@@ -1,6 +1,8 @@
 # Arquivos de ambiente contendo chaves privadas
 .env
 .env.*
+# o modelo, sem valores, vai para o repositório
+!.env.example
 
 # Sessão do Telegram (contém o login do usuário)
 *.session
