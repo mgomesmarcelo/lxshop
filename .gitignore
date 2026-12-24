@@ -26,3 +26,19 @@ firebase-service-account.json
 public/produtos.json
 scraper/temp_images/
 __pycache__/
+
+# Cópias de segurança com links de fornecedor e anotações pessoais
+Backup/
+estilos.txt
+*.bak
+
+# Configuração local da loja (número de WhatsApp real). O modelo é config.example.js
+public/assets/js/config.js
+
+# Dados de operação, gerados pelos scripts (não são código)
+/produtos.json
+scraper/ig_posts.json
+scraper/ig_publicados.json
+triagem/*
+!triagem/duplicados.py
+*.pyc
