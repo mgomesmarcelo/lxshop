@@ -1,0 +1,17 @@
+{
+  "post1": {
+    "descricao": "Exemplo: sneaker em carrossel (Ref ABC123)",
+    "imagens": [
+      "https://res.cloudinary.com/SEU_CLOUD_NAME/image/upload/c_pad,w_1080,h_1350,b_auto,f_jpg/exemplo_1.jpg",
+      "https://res.cloudinary.com/SEU_CLOUD_NAME/image/upload/c_pad,w_1080,h_1350,b_auto,f_jpg/exemplo_2.jpg"
+    ],
+    "legenda": "Texto do post.\n\nEntrega em mão no distrito de Lisboa. Encomendas pelo link na bio."
+  },
+  "post2": {
+    "descricao": "Exemplo: foto única",
+    "imagens": [
+      "https://res.cloudinary.com/SEU_CLOUD_NAME/image/upload/c_pad,w_1080,h_1350,b_auto,f_jpg/exemplo_3.jpg"
+    ],
+    "legenda": "Texto do post."
+  }
+}
