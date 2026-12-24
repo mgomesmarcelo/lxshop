@@ -443,6 +443,14 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
     };
 
     // -- EDIÇÃO DE PRODUTOS --
+    // Marca no <select> a opção igual ao valor guardado, sem ligar a maiúsculas nem acentos
+    // ("Calçados" e "calçados" são a mesma categoria; "Uso Diário" é a opção "uso diario")
+    function selectMatching(selectEl, value) {
+      const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      const opt = Array.from(selectEl.options).find(o => o.value && norm(o.value) === norm(value));
+      selectEl.value = opt ? opt.value : '';
+    }
+
     window.openEditModal = async function (id) {
       const overlay = document.getElementById('edit-overlay');
       const msg = document.getElementById('edit-message');
@@ -455,8 +463,8 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
           const p = docSnap.data();
           document.getElementById('edit-id').value = id;
           document.getElementById('edit-nome').value = p.nome;
-          document.getElementById('edit-categoria-select').value = p.categoria ? p.categoria.toLowerCase() : '';
-          document.getElementById('edit-estilo-select').value = p.estilo ? p.estilo.toLowerCase() : '';
+          selectMatching(document.getElementById('edit-categoria-select'), p.categoria);
+          selectMatching(document.getElementById('edit-estilo-select'), p.estilo);
           document.getElementById('edit-preco').value = p.preco;
           document.getElementById('edit-link-fornecedor').value = p.linkFornecedor || '';
 
