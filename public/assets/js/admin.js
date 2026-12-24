@@ -545,13 +545,14 @@ import { db, auth, cloudinaryConfig } from "./firebase.js";
 
         document.getElementById('edit-form').reset();
         document.getElementById('edit-overlay').classList.add('hidden');
+        msg.textContent = '';
         showMsg("Produto atualizado com sucesso!");
         await loadProducts();
       } catch (error) {
+        // fica visível no formulário, que continua aberto para tentar de novo
         msg.textContent = "Erro ao atualizar produto.";
       } finally {
         btn.disabled = false;
-        msg.textContent = '';
       }
     };
 
