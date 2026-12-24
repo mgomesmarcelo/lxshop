@@ -122,9 +122,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Router
+  let firstRoute = true;
   function handleRoute() {
-    const hash = decodeURIComponent(window.location.hash || '#home');
-    
+    let hash = decodeURIComponent(window.location.hash || '#home');
+
+    // Âncoras dentro da página (#faq, #colecoes) não são vistas: o cliente fica onde estava.
+    // Só na primeira visita, com o endereço já em #faq, é preciso desenhar a página inicial.
+    const isRoute = hash.startsWith('#home') || hash.startsWith('#loja') || hash.startsWith('#produto/');
+    if (!isRoute) {
+      setMobileMenu(false);
+      if (!firstRoute) return;
+      hash = '#home';
+    }
+    firstRoute = false;
+
     setMobileMenu(false);
     document.title = DEFAULT_TITLE;
     viewProduct.classList.add('hidden');
