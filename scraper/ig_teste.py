@@ -22,12 +22,19 @@ if not IG_USER_ID or not IG_TOKEN:
 # Nunca mostramos o token, só o tamanho, para saberes que foi lido.
 print(f"Token lido ({len(IG_TOKEN)} caracteres). A perguntar à Meta...")
 
-resp = requests.get(
-    f"{GRAPH}/{IG_USER_ID}",
-    params={"fields": "username,name,followers_count,media_count", "access_token": IG_TOKEN},
-    timeout=30,
-)
-dados = resp.json()
+try:
+    resp = requests.get(
+        f"{GRAPH}/{IG_USER_ID}",
+        params={"fields": "username,name,followers_count,media_count", "access_token": IG_TOKEN},
+        timeout=30,
+    )
+except requests.RequestException as e:
+    # A mensagem original do requests inclui o endereço pedido, com o token: não a mostramos.
+    sys.exit(f"Sem ligação à Meta ({type(e).__name__}). Confirma a internet e tenta de novo.")
+try:
+    dados = resp.json()
+except ValueError:
+    sys.exit(f"A Meta respondeu algo inesperado (HTTP {resp.status_code}).")
 
 if resp.status_code != 200:
     erro = dados.get("error", {})

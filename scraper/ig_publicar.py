@@ -34,10 +34,17 @@ def erro(msg):
 
 def chamar(metodo, caminho, **params):
     params["access_token"] = IG_TOKEN
-    r = requests.request(metodo, f"{GRAPH}/{caminho}",
-                         params=params if metodo == "GET" else None,
-                         data=params if metodo == "POST" else None, timeout=60)
-    dados = r.json()
+    try:
+        r = requests.request(metodo, f"{GRAPH}/{caminho}",
+                             params=params if metodo == "GET" else None,
+                             data=params if metodo == "POST" else None, timeout=60)
+    except requests.RequestException as e:
+        # A mensagem original do requests inclui o endereço pedido, com o token: não a mostramos.
+        erro(f"sem ligação à Meta ({type(e).__name__}). Confirma a internet e tenta de novo.")
+    try:
+        dados = r.json()
+    except ValueError:
+        erro(f"a Meta respondeu algo inesperado (HTTP {r.status_code}).")
     if r.status_code != 200:
         e = dados.get("error", {})
         erro(f"a Meta recusou ({e.get('code')}): {e.get('message', dados)}")
