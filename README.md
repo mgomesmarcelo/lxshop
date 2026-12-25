@@ -2,13 +2,13 @@
 
 # Lx Shop
 
-Loja online de streetwear e sneakers com entrega em mão no distrito de Lisboa. O cliente monta o pedido no site, envia por WhatsApp e só paga na entrega. A loja está em funcionamento.
+Projeto de estudo: uma loja online de streetwear e sneakers, pensada para entrega em mão no distrito de Lisboa. O cliente monta o pedido no site, envia por WhatsApp e só paga na entrega.
 
-> **In English:** Lx Shop is a mobile-first storefront for a small streetwear and sneaker resale business in Lisbon. Customers browse a static catalogue served from a CDN, pick sizes and send the order through WhatsApp; payment happens on delivery. Behind the storefront there is a small pipeline: a Telegram bot collects supplier posts into Firebase as pending items, Python scripts help triage them (numbered photo mosaics, duplicate detection), and a publishing script exports the approved catalogue to Cloudinary as a JSON file with no supplier data. An admin panel and an Instagram publisher complete the setup. The code was written by AI coding assistants following my instructions; I decide what to build, test every change and run the shop. The rest of this page is in Portuguese.
+> **In English:** Lx Shop is a study project: a mobile-first storefront for a streetwear and sneaker shop in Lisbon. Customers browse a static catalogue served from a CDN, pick sizes and send the order through WhatsApp; payment happens on delivery. Behind the storefront there is a small pipeline: a Telegram bot collects supplier posts into Firebase as pending items, Python scripts help triage them (numbered photo mosaics, duplicate detection), and a publishing script exports the approved catalogue to Cloudinary as a JSON file with no supplier data. An admin panel and an Instagram publisher complete the setup. The code was written by AI coding assistants following my instructions; I decide what to build and test every change. The rest of this page is in Portuguese.
 
 ## Sobre o desenvolvimento
 
-O código deste projeto foi escrito por assistentes de IA, a partir das minhas instruções. O meu trabalho é decidir o que a loja precisa, definir as regras do negócio (triagem, preços, entrega), pedir e acompanhar cada mudança, testar tudo antes de publicar e operar a loja no dia a dia.
+O código deste projeto foi escrito por assistentes de IA, a partir das minhas instruções. O meu trabalho é decidir o que a loja precisa, definir as regras do negócio (triagem, preços, entrega), pedir e acompanhar cada mudança e testar tudo antes de publicar.
 
 ## Capturas de tela
 
